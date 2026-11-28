@@ -1,40 +1,52 @@
 <!doctype html>
 <html lang="en-CA">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="{{DESCRIPTION}}">
-  <title>{{TITLE}} · CoolCode</title>
-  <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./app.mjs"></script>
-  {{VISIT_COUNTER}}
+  <title>Search words and phrases in Canada’s House of Commons debates · CoolCode</title>
+  <link rel="stylesheet" href="./style.css"><script type="module" src="./app.mjs"></script>{{VISIT_COUNTER}}
 </head>
 <body data-tool-id="{{TOOL_ID}}">
-  <a class="skip" href="#main">Skip to content</a>
-  <header><a href="https://coolcode.ca/">← CoolCode.ca</a><a href="{{SOURCE_URL}}">Source &amp; instructions ↗</a></header>
-  <main id="main">
-    <h1>{{TITLE}}</h1>
-    <p class="intro">{{DESCRIPTION}}</p>
-    {{COMMITMENTS}}
-    <section aria-labelledby="example-title">
-      <h2 id="example-title">Remove duplicate lines</h2>
-      <p>Edit the city names or paste your own list, one item per line. The first copy of each line keeps its place.</p>
-      <p id="status" role="status" aria-live="polite">3 unique lines. 1 duplicate removed.</p>
-      <div class="panels">
-        <div><label for="input">Original lines</label><textarea id="input" rows="5" maxlength="100000" spellcheck="false" placeholder="Paste one item per line">Halifax
-Langley
-Halifax
-Vancouver</textarea></div>
-        <div><label for="output">Cleaned lines</label><textarea id="output" rows="5" readonly spellcheck="false">Halifax
-Langley
-Vancouver</textarea></div>
-      </div>
-      <div class="actions"><button id="sample" type="button">Restore example</button><button id="clear" type="button">Clear</button><button id="copy" type="button" hidden>Copy result</button></div>
-      <noscript><p>This tool needs JavaScript to process your text. The source is available above.</p></noscript>
-    </section>
-    <!-- common-use-links -->
-    <aside aria-label="Privacy"><strong>Stays on your device.</strong> The browser processes your text in this tab. Reloading clears it.</aside>
-  </main>
-  <footer>Part of <a href="https://coolcode.ca/">the CoolCode collection</a>. {{ISSUE_LINK}}</footer>
-</body>
-</html>
+<a class="skip" href="#main">Skip to content</a>
+<header><a href="https://coolcode.ca/">← CoolCode.ca</a><a href="{{SOURCE_URL}}">Code &amp; instructions</a></header>
+<main id="main">
+  <h1>{{TITLE}}</h1>
+  <p class="intro">{{DESCRIPTION}}</p>{{COMMITMENTS}}
+  <section class="search" aria-labelledby="search-title">
+    <h2 id="search-title">What are MPs saying?</h2>
+    <p id="coverage"><!-- coverage --></p>
+    <form id="search">
+      <label for="phrase">Word or phrase</label>
+      <div class="input-row"><input type="search" id="phrase" maxlength="180" value="housing" required><button type="submit">Search debates</button></div>
+    </form>
+    <div id="filters" hidden>
+      <label>Party on the record<select id="party"><option value="">All parties and roles</option></select></label>
+      <label>Speaker<select id="speaker"><option value="">All speakers</option></select></label>
+      <label>Sitting<select id="sitting"><option value="">All sitting dates</option></select></label>
+    </div>
+    <p id="status" role="status">Search for housing, enter a topic of your own or open a phrase below.</p>
+    <noscript>Read the linked phrase reports below to explore the data without JavaScript.</noscript>
+  </section>
+  <div id="results" hidden>
+    <h2 id="result-title"></h2>
+    <p id="summary"></p>
+    <details id="breakdown"><summary>Compare sitting dates and rates</summary><div id="by-day"></div></details>
+    <h3>Matching interventions</h3><p>Open the speaker’s turn to read the surrounding exchange in Hansard.</p>
+    <ol id="matches" class="matches"></ol><button id="more" type="button" hidden>Show more interventions</button>
+  </div>
+  <section class="reports"><h2>Browse phrase reports</h2>
+    <p>See how often these terms came up and follow the mentions into the debate.</p>
+    <!-- featured -->
+    <a href="phrases/">All phrase reports →</a>
+  </section>
+  <section><h2>What the counts mean</h2>
+    <p>Search matches whole words in order within each attributed paragraph. Punctuation and capitalization are ignored. A mention can occur in a quotation or a question. Read the exchange before drawing conclusions about a speaker’s position.</p>
+    <p>The rate is mentions per 10,000 words in the selected speeches. It lets you compare sittings of different lengths. Short speeches can have unusually high rates. Party filters use the label on each intervention. Turns without an explicit party are grouped under “Party not stated”.</p>
+    <p>The English edition includes translated remarks. This collection covers the House floor, including attributed interventions by the Chair. Committee evidence, procedural text outside speech paragraphs and the French edition are outside its scope. Source checks run weekly.</p>
+    <p><!-- source-links --> · <a href="https://www.ourcommons.ca/en/important-notices">Speaker’s permission</a>. This is an unofficial index. The House of Commons publishes the authoritative transcript.</p>
+  </section>
+  <p>Explore related records in <a href="/committeereceipt/">Committee Receipt</a> and <a href="/ministersays/">What the Minister Was Prepared to Say</a>.</p>
+  <!-- common-use-links -->
+</main>
+<footer>Your phrase and filters are processed in this browser. {{ISSUE_LINK}}</footer>
+</body></html>

@@ -1,21 +1,28 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import { cleanLines } from '../web/model.mjs';
-test('trims, removes blanks and preserves first-seen order', () => {
-  assert.deepEqual(cleanLines('  Halifax\nLangley\nHalifax\n\nVancouver  '), {
-    text: 'Halifax\nLangley\nVancouver', count: 3, removed: 1,
-  });
+import test from "node:test";
+import assert from "node:assert/strict";
+import {words, mentions, prepare, search, rate, excerpt} from "../web/model.mjs";
+const corpus = prepare([{date:"2026-02-01", number:7, url:"https://www.ourcommons.ca/example",turns:[
+  {id:"21",speaker:"A",party:"Liberal",paragraphs:["Housing and housing.","Rent."]},
+  {id:"22",speaker:"B",party:"Party not stated",paragraphs:["Other words. No match."]}
+]}]);
+test("whole words, apostrophes, punctuation, overlap and exact order",()=>{
+  assert.deepEqual(words("l’été, cost-of-living!"),["l'été","cost","of","living"]);
+  assert.equal(mentions(words("us usa us"),["us"]),2);
+  assert.equal(mentions(words("go go go"),["go","go"]),2);
+  assert.equal(mentions(["a"],[]),0);
+  assert.equal(mentions(words("costs of living"),words("cost of living")),0);
 });
-test('supports Windows and old Mac line endings', () => {
-  assert.equal(cleanLines('a\r\nb\ra').text, 'a\nb');
+test("denominator includes nonmatching speech only within the selected scope",()=>{
+  let r = search(corpus,"housing");
+  assert.deepEqual([r.count,r.words,r.matches.length],[2,8,1]);
+  r = search(corpus,"housing",{speaker:"A",party:"Liberal",sitting:"7"});
+  assert.deepEqual([r.count,r.words,r.matches[0].url],[2,4,"https://www.ourcommons.ca/example#Int-21"]);
+  assert.equal(search(corpus,"housing rent").count,0);
+  assert.equal(rate(2,4),"5000.00");
+  assert.equal(rate(0,0),"—");
 });
-test('empty text and whitespace produce an empty result', () => {
-  assert.deepEqual(cleanLines(' \n\t'), { text: '', count: 0, removed: 0 });
+test("excerpts include late mentions and retain curly apostrophes",()=>{
+  const context=excerpt("older ".repeat(50)+"Canada’s supply-management policy matters.","Canada's supply management");
+  assert.match(context,/Canada’s supply-management/);
+  assert.ok(context.startsWith("…"));
 });
-test('preserves case and Unicode', () => {
-  assert.equal(cleanLines('Québec\nquébec\n東京\nQuébec').text, 'Québec\nquébec\n東京');
-});
-test('treats markup as ordinary text', () => {
-  assert.equal(cleanLines('<script>alert(1)</script>\n<script>alert(1)</script>').text, '<script>alert(1)</script>');
-});
-test('rejects non-text input', () => { assert.throws(() => cleanLines(null), TypeError); });
