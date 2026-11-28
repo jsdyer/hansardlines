@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 import time
 from urllib.request import Request, urlopen
 from urllib.error import URLError
-from hansard import LATEST, make_status, parse_sitting, xml_url
+from hansard import LATEST, make_status, parse_sitting, sitting_url, xml_url
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -39,7 +39,26 @@ def get(url):
             time.sleep(2 ** attempt)
 
 
-def refresh(root=ROOT):
+def latest_sitting():
+    # Discover the edition using a small index rather than a multi-megabyte debate page.
+    index = "https://api.openparliament.ca"
+    try:
+        latest = json.loads(get(index + "/debates/?limit=1&format=json"))["objects"][0]
+        path = latest["url"]
+        if not re.fullmatch(r"/debates/[0-9]{4}/[0-9]{1,2}/[0-9]{1,2}/", path):
+            raise ValueError("Unexpected debate index link")
+        entry = json.loads(get(index + path + "?format=json"))
+        session = re.fullmatch(r"(\d+)-(\d+)", entry["session"])
+        number = int(entry["number"])
+        if not session or entry["document_type"] != "Debate":
+            raise ValueError("Unexpected indexed document")
+        parliament, session = map(int, session.groups())
+        if (entry["source_url"] != sitting_url(parliament,session,number)
+                or entry["date"] != latest["date"] or number != int(latest["number"])):
+            raise ValueError("Indexed debate identity mismatch")
+        return parliament, session, number, entry["date"]
+    except (IndexError, KeyError, ValueError, URLError, TimeoutError) as error:
+        print(f"Debate index unavailable ({type(error).__name__}). Reading the House’s latest-edition page.", flush=True)
     source = Metadata()
     source.feed(get(LATEST).decode("utf-8-sig"))
     fields = source.fields
@@ -47,6 +66,11 @@ def refresh(root=ROOT):
     if not latest or fields["Language"] != "en" or fields["DocumentCategory"] != "Debates":
         raise ValueError("Latest official English Hansard could not be identified")
     parliament, session, last = int(fields["Parliament"]), int(fields["Session"]), int(latest[1])
+    return parliament, session, last, fields["MeetingDate"]
+
+
+def refresh(root=ROOT):
+    parliament, session, last, edition_date = latest_sitting()
     window = json.loads((root / "config.json").read_text())["sitting_window"]
     if not isinstance(window, int) or not 1 <= window <= 100:
         raise ValueError("Choose a sitting window between 1 and 100")
@@ -57,7 +81,7 @@ def refresh(root=ROOT):
             print(f"Reading official Hansard {parliament}-{session}, sitting {number}", flush=True)
             sittings.append(parse_sitting(get(xml_url(parliament, session, number)), parliament, session, number))
         status = make_status(sittings, datetime.now(timezone.utc).date().isoformat(), parliament, session)
-        if status["end"] != fields["MeetingDate"]:
+        if status["end"] != edition_date:
             raise ValueError("Latest sitting does not match the official meeting date")
         target = root / "web/data"
         if (target / "status.json").exists() and json.loads((target / "status.json").read_text())["end"] > status["end"]:

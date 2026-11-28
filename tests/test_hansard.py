@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 sys.path.insert(0,str(Path(__file__).resolve().parents[1] / "scripts"))
 from hansard import parse_sitting, count_phrase, words, make_status
 from reports import reports
-from refresh import refresh
+from refresh import refresh, latest_sitting
 
 RAW = b'''<Hansard xml:lang="EN"><ExtractedInformation>
 <ExtractedItem Name="ParliamentNumber">45</ExtractedItem><ExtractedItem Name="SessionNumber">1</ExtractedItem>
@@ -45,6 +45,14 @@ class HansardTests(unittest.TestCase):
             self.assertIn("4000.00 mentions per 10,000",html)
             sitemap = ET.parse(root / "sitemap.xml")
             self.assertEqual([n.text for n in sitemap.findall(".//{*}loc")],["https://coolcode.ca/hansardlines/phrases/","https://coolcode.ca/hansardlines/phrases/rent-rose/"])
+
+    def test_lightweight_discovery_crosschecks_official_link(self):
+        path = "/debates/2026/11/27/"
+        index = {"objects":[{"url":path, "number":"174", "date":"2026-11-27"}]}
+        detail = {"number":"174","date":"2026-11-27","document_type":"Debate","session":"45-1",
+                  "source_url":"https://www.ourcommons.ca/DocumentViewer/en/45-1/house/sitting-174/hansard"}
+        with patch("refresh.get", side_effect=[json.dumps(index).encode(),json.dumps(detail).encode()]):
+            self.assertEqual(latest_sitting(), (45,1,174,"2026-11-27"))
 
     def test_failed_source_preserves_previous_edition(self):
         with tempfile.TemporaryDirectory() as path, patch("refresh.get",return_value=b"<html></html>"):
