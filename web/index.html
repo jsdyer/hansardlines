@@ -12,7 +12,7 @@
 <main id="main">
   <h1>{{TITLE}}</h1>
   <p class="intro">{{DESCRIPTION}}</p>{{COMMITMENTS}}
-  <p class="history-link"><a href="history/tariffs/">Did tariff talk increase after March 2025?</a> · <a href="history/">Compare earlier years by topic</a></p>
+  <p class="history-link"><a href="history/tariffs/">Tariffs before and after March 2025</a> · <a href="history/">All historical topics</a></p>
   <section class="search" aria-labelledby="search-title">
     <h2 id="search-title" class="offscreen">Compare debate phrases</h2>
     <p id="coverage"><!-- coverage --></p>
@@ -31,9 +31,9 @@
           <label>Bar height<select id="measure"><option value="count">Total mentions</option><option value="rate">Mentions per 10,000 words</option></select></label>
         </div>
         <div id="scope" hidden></div><div id="legend"></div>
-        <p class="hint" id="instructions">Each group is one sitting, oldest first. Bars follow the order above. Pick a date to read the exchange. Days without a sitting are skipped.</p>
         <div class="graph"><div id="scale"></div><div id="bars" role="group" aria-label="Select a sitting" aria-describedby="instructions"></div></div>
         <div id="dates"></div>
+        <p class="hint" id="instructions">Each group is one sitting, oldest first. Bars follow the order above. Pick a date to read the exchange. Days without a sitting are skipped.</p>
         <label class="date-picker">Read a sitting<select id="pick-date"></select></label>
         <div id="day" aria-live="polite"></div>
         <div id="choices"></div><p id="older" hidden></p>

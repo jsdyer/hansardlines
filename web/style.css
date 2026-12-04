@@ -110,3 +110,9 @@ body:has(#explore) [data-coolcode-commitments]{margin:.35rem 0}
 
 #download{margin-inline-start:.75rem}
 .long-view a{overflow-wrap:anywhere}
+@media(max-width:620px){
+  body:has(#explore) [data-coolcode-commitments]{margin:.35rem 0}
+  .history-link{font-size:.94rem;line-height:1.4}
+  #coverage{line-height:1.35;margin-top:0}
+  #legend{margin-bottom:.5rem}
+}
