@@ -2,6 +2,7 @@ import {prepare, search, words, rate, excerpt, plotValues, leadingSpeakers} from
 const el = id => document.getElementById(id);
 const create = (tag, text) => Object.assign(document.createElement(tag), {textContent:text});
 const number = n => n.toLocaleString("en-CA");
+const units = (n,unit) => number(n)+" "+unit+(n===1?"":"s");
 let corpus, result, shown, activePhrase;
 
 function options(id, entries, requested) {
@@ -93,7 +94,7 @@ function draw(save=true) {
     const total=s.days.reduce((n,t)=>n+t.hits,0);
     const all=s.days.reduce((n,t)=>n+t.words,0);
     const present=s.days.filter(t=>t.hits>0).length;
-    const item=create("span",phrases[k]+" · "+number(total)+" mentions in "+present+" of "+s.days.length+" sittings"+(normalized()?" · "+rate(total,all)+" per 10,000":""));
+    const item=create("span",phrases[k]+" · "+units(total,"mention")+" in "+present+" of "+s.days.length+" sittings"+(normalized()?" · "+rate(total,all)+" per 10,000":""));
     item.className="key k"+k;
     return item;
   }));
@@ -128,10 +129,10 @@ function draw(save=true) {
   el("pick-date").value=String(d.number);
   const day=el("day");
   const heading=(!selected&&d.values.some(v=>v>0)?"Highest bar · ":"")+"Open Hansard for "+fmtDate(d.date);
-  day.replaceChildren(link(heading,preview.days[i].url),create("small"," · Sitting "+d.number+" · "+number(d.words)+" words"+(detailed?" after filters":"")));
+  day.replaceChildren(link(heading,preview.days[i].url),create("small"," · Sitting "+d.number+" · "+units(d.words,"word")+(filters.length?" after filters":"")));
   for(const [k,s] of series.entries()){
     const point=s.days[i];
-    const line=create("p",phrases[k]+" · "+number(point.hits)+" mentions · "+rate(point.hits,d.words)+" per 10,000");
+    const line=create("p",phrases[k]+" · "+units(point.hits,"mention")+" · "+rate(point.hits,d.words)+" per 10,000");
     line.className="key k"+k;
     const first=point.first;
     if(first)line.append(" · ",link("Read "+first[0]+" in Hansard",first[1]));
@@ -162,7 +163,7 @@ function extra() {
   el("status").textContent=result.count?"Search complete.":"No matches. Try a shorter phrase or widen the filters.";
   if(result.count)el("status").append(" ",button("Jump to speeches ↓",()=>focus(el("result-title"))));
   el("result-title").textContent="“"+activePhrase+"” · "+(selected?fmtDate(days[0].date):"All sittings");
-  el("summary").textContent=number(result.count)+" mentions in "+number(matches.length)+" interventions · "+rate(result.count,result.words)+" mentions per 10,000 words ("+number(result.words)+" words searched).";
+  el("summary").textContent=units(result.count,"mention")+" in "+units(matches.length,"intervention")+" · "+rate(result.count,result.words)+" mentions per 10,000 words ("+number(result.words)+" words searched).";
   const table=document.createElement("table");
   const header=table.createTHead().insertRow();
   for(const label of ["Sitting","Mentions","Words","Per 10,000"])header.append(create("th",label));
