@@ -1,7 +1,7 @@
 {
   "id": "hansardlines",
   "title": "Hansard Lines",
-  "description": "Find a word or phrase in recent Canadian House of Commons debates, compare its use by sitting or speaker, and read the exchanges in the official Hansard.",
+  "description": "Compare two phrases in Canada’s House of Commons. Pick a date to read what MPs said.",
   "category": "disclosures",
   "tags": [
     "Hansard",
@@ -9,7 +9,14 @@
     "Canadian Parliament",
     "speeches",
     "MPs",
-    "phrase frequency"
+    "phrase frequency",
+    "Halifax",
+    "Vancouver",
+    "groceries",
+    "housing",
+    "tariffs",
+    "debates",
+    "MP speeches"
   ],
   "icon": "mic-vocal",
   "url": "/hansardlines/",

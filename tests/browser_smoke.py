@@ -30,7 +30,35 @@ def main():
                 page = browser.new_page(viewport={"width":390,"height":844})
                 errors = []
                 page.on("pageerror",lambda e: errors.append(str(e)))
+                requests=[]
+                page.on("request",lambda r: requests.append(r.url))
                 page.goto(base)
+                expect(page.locator("#bars")).to_be_in_viewport()
+                assert page.locator("#bars button").count()>0
+                assert not any("corpus.json" in u for u in requests)
+                page.get_by_role("button",name="Halifax / Vancouver").click()
+                expect(page.locator("#legend")).to_contain_text("Halifax")
+                page.locator("#measure").select_option("rate")
+                page.locator("#bars button").first.click()
+                first=page.locator("#pick-date").input_value()
+                assert "sitting="+first in page.url
+                page.reload()
+                expect(page.locator("#pick-date")).to_have_value(first)
+                expect(page.locator("#measure")).to_have_value("rate")
+                assert "ourcommons.ca" in page.locator("#day a").first.get_attribute("href")
+                page.locator("#bars button").first.press("End")
+                assert page.locator("#bars button").last.get_attribute("aria-pressed")=="true"
+                page.locator("#expand").click()
+                page.get_by_role("button",name="AI / artificial intelligence").click()
+                assert not any("corpus.json" in u for u in requests)
+                page.get_by_role("button",name="All speeches and filters").click()
+                expect(page.locator("#results")).to_be_visible(timeout=20000)
+                page.locator("#choices button").nth(1).click()
+                expect(page.locator("#result-title")).to_contain_text("artificial intelligence")
+                page.goto(base+"#q=housing&preview=1")
+                page.get_by_role("button",name="housing / groceries").click()
+                if page.locator("#expand").get_attribute("aria-expanded")=="true":page.locator("#expand").click()
+                page.evaluate("scrollTo(0,0)")
                 expect(page.get_by_role("button",name="Search debates")).to_be_in_viewport()
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 page.screenshot(path=str(screenshots/"mobile.png"))
@@ -39,9 +67,12 @@ def main():
                 expect(page.locator("h1")).to_contain_text("housing")
                 assert page.locator("tbody tr").count() > 0
                 page.get_by_role("link",name="Explore “housing” by speaker or party").click()
-                expect(page.locator("#status")).to_have_text("Search complete.",timeout=20000)
+                expect(page.locator("#status")).to_contain_text("Search complete.",timeout=20000)
                 expect(page.locator("#summary")).to_contain_text("mentions per 10,000")
                 assert "#Int-" in page.locator("#matches a").first.get_attribute("href")
+                page.locator("#leaders button").first.click()
+                assert "speaker=" in page.url
+                page.get_by_role("button",name="Show all speakers").click()
                 page.locator("#breakdown summary").click()
                 expect(page.locator("#by-day tbody tr").first).to_be_visible()
                 page.locator("#party").select_option(index=1)
@@ -59,6 +90,8 @@ def main():
                 expect(page.locator("#more")).to_be_visible()
                 page.locator("#more").click()
                 assert page.locator("#matches li").count() == 30
+                page.set_viewport_size({"width":320,"height":700})
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 page.set_viewport_size({"width":1120,"height":850})
                 page.screenshot(path=str(screenshots/"desktop.png"))
                 assert not errors,errors

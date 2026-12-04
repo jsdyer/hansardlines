@@ -33,7 +33,7 @@ export function search(sittings, query, filters = {}) {
         if (n && !sample) sample = turn.paragraphs[i];
         turnHits += n;
       }
-      if (turnHits) matches.push({date:day.date, speaker:turn.speaker, party:turn.party, hits:turnHits, sample, url:day.url+"#Int-"+turn.id});
+      if (turnHits) matches.push({number:day.number,date:day.date, speaker:turn.speaker, party:turn.party, hits:turnHits, sample, url:day.url+"#Int-"+turn.id});
       hits += turnHits;
     }
     days.push({date:day.date, number:day.number, words:totalWords, hits});
@@ -57,4 +57,25 @@ export function excerpt(paragraph, query) {
   const first = Math.max(0,i-12), last = Math.min(offsets.length-1,i+needle.length+14);
   const end = offsets[last].index + offsets[last][0].length;
   return (first ? "…" : "") + paragraph.slice(offsets[first].index,end) + (last < offsets.length-1 ? "…" : "");
+}
+
+export function plotValues(series, normalized) {
+  const rows = series[0].days.map((day,i) => {
+    const values = series.map(s => {
+      const {hits,words} = s.days[i];
+      return normalized ? (words ? 10000*hits/words : null) : hits;
+    });
+    return {...day,values};
+  });
+  const peak = Math.max(0,...rows.flatMap(r=>r.values));
+  const step = 10**(Math.floor(Math.log10(peak||1))-1);
+  const top = peak ? Math.ceil(peak/step)*step : 1;
+  const best = rows.findIndex(row => row.values.includes(peak));
+  return {rows,top,best:Math.max(0,best)};
+}
+
+export function leadingSpeakers(matches) {
+  const totals = new Map();
+  for (const m of matches) totals.set(m.speaker,(totals.get(m.speaker)||0)+m.hits);
+  return [...totals].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"en-CA"));
 }

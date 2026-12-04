@@ -13,25 +13,44 @@
   <h1>{{TITLE}}</h1>
   <p class="intro">{{DESCRIPTION}}</p>{{COMMITMENTS}}
   <section class="search" aria-labelledby="search-title">
-    <h2 id="search-title">What are MPs saying?</h2>
+    <h2 id="search-title" class="offscreen">Compare debate phrases</h2>
     <p id="coverage"><!-- coverage --></p>
-    <form id="search">
-      <label for="phrase">Word or phrase</label>
-      <div class="input-row"><input type="search" id="phrase" maxlength="180" value="housing" required><button type="submit">Search debates</button></div>
-    </form>
+    <script id="preview" type="application/json"><!-- preview --></script>
+    <div id="explore" hidden>
+      <div class="pair-row"><div id="pairs" aria-label="Try a comparison"></div><button id="expand" aria-controls="pairs" aria-expanded="false">More pairs</button></div>
+      <form id="search">
+        <datalist id="suggestions"></datalist>
+        <label>First phrase<input type="search" id="phrase" maxlength="180" list="suggestions" required></label>
+        <label>Second (optional)<input type="search" id="other" maxlength="180" list="suggestions"></label>
+        <button type="submit">Search debates</button>
+      </form>
+      <p id="status" role="status"></p>
+      <div id="plot" hidden>
+        <div class="plot-head"><h3>Mentions by sitting</h3>
+          <label>Bar height<select id="measure"><option value="count">Total mentions</option><option value="rate">Mentions per 10,000 words</option></select></label>
+        </div>
+        <div id="scope" hidden></div><div id="legend"></div>
+        <p class="hint" id="instructions">Each group is one sitting, oldest first. Bars follow the order above. Pick a date to read the exchange. Days without a sitting are skipped.</p>
+        <div class="graph"><div id="scale"></div><div id="bars" role="group" aria-label="Select a sitting" aria-describedby="instructions"></div></div>
+        <div id="dates"></div>
+        <label class="date-picker">Read a sitting<select id="pick-date"></select></label>
+        <div id="day" aria-live="polite"></div>
+        <div id="choices"></div>
+      </div>
+    </div>
     <div id="filters" hidden>
       <label>Party on the record<select id="party"><option value="">All parties and roles</option></select></label>
       <label>Speaker<select id="speaker"><option value="">All speakers</option></select></label>
       <label>Sitting<select id="sitting"><option value="">All sitting dates</option></select></label>
     </div>
-    <p id="status" role="status">Search for housing, enter a topic of your own or open a phrase below.</p>
+    <p class="hint">Examples use a small built-in index. Searching the full text loads the speech index once. Share the address to include the selected phrases and filters. <a href="phrases/">Browse all phrase reports</a>.</p>
     <noscript>Read the linked phrase reports below to explore the data without JavaScript.</noscript>
   </section>
   <div id="results" hidden>
     <h2 id="result-title"></h2>
     <p id="summary"></p>
     <details id="breakdown"><summary>Compare sitting dates and rates</summary><div id="by-day"></div></details>
-    <h3>Matching interventions</h3><p>Open the speaker’s turn to read the surrounding exchange in Hansard.</p>
+    <div id="leaders"></div><h3>Matching interventions</h3><p>Open the speaker’s turn to read the surrounding exchange in Hansard.</p>
     <ol id="matches" class="matches"></ol><button id="more" type="button" hidden>Show more interventions</button>
   </div>
   <section class="reports"><h2>Browse phrase reports</h2>
@@ -41,7 +60,8 @@
   </section>
   <section><h2>What the counts mean</h2>
     <p>Search matches whole words in order within each attributed paragraph. Punctuation and capitalization are ignored. A mention can occur in a quotation or a question. Read the exchange before drawing conclusions about a speaker’s position.</p>
-    <p>The rate is mentions per 10,000 words in the selected speeches. It lets you compare sittings of different lengths. Short speeches can have unusually high rates. Party filters use the label on each intervention. Turns without an explicit party are grouped under “Party not stated”.</p>
+    <p>Each phrase is counted independently. A speech can mention both. Only the exact wording counts, so “groceries” and “grocery” are separate searches. Speaker rankings count mentions, including repeated uses in a single turn.</p>
+    <p>The chart always spans all sitting dates for the selected party and speaker. Choosing a date narrows the speeches below it. The rate is mentions per 10,000 words in the selected speeches. It lets you compare sittings of different lengths. Short speeches can have unusually high rates. Party filters use the label on each intervention. Turns without an explicit party are grouped under “Party not stated”.</p>
     <p>The English edition includes translated remarks. This collection covers the House floor, including attributed interventions by the Chair. Committee evidence, procedural text outside speech paragraphs and the French edition are outside its scope. Source checks run weekly. OpenParliament’s debate index identifies the latest sitting and can lag a newly published transcript.</p>
     <p><!-- source-links --> · <a href="https://www.ourcommons.ca/en/important-notices">Speaker’s permission</a>. This is an unofficial index. The House of Commons publishes the authoritative transcript.</p>
   </section>

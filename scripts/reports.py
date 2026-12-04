@@ -53,6 +53,11 @@ def reports(root, stage, tool, page):
     coverage = f'{period(status)}. Last checked {status["checked_at"]}.'
     paths = ["phrases/"]
     entries = []
+    pairs = settings.get("comparisons", [phrases[:2]])
+    if not pairs or any(not isinstance(pair,list) or not 1 <= len(pair) <= 2 or any(q not in phrases for q in pair) for pair in pairs):
+        raise ValueError("Each comparison needs one or two directory phrases")
+    preview = dict(pairs=pairs, days=[dict(number=d["number"], date=d["date"], url=d["url"], words=w)
+                                     for d,w in zip(sittings,totals)], series={})
     directory = stage / "phrases"
     directory.mkdir()
     for phrase,slug in zip(phrases,slugs):
@@ -61,21 +66,27 @@ def reports(root, stage, tool, page):
         needle = words(phrase)
         examples = []
         day_rows = []
+        points = []
         mentions, interventions, positive_days = 0, 0, 0
         for day, turns, day_words in reversed(list(zip(sittings,corpus,totals))):
             day_hits = 0
+            first = None
             for turn, parts in turns:
                 hits = sum(count_phrase(p,needle) for p in parts)
                 if hits:
+                    if first is None:
+                        first = [turn["speaker"], turn["id"]]
                     interventions += 1
                     if len(examples) < 6:
                         link = f'{day["url"]}#Int-{turn["id"]}'
                         examples.append(f'<li><a href="{link}">{escape(turn["speaker"])}</a> · {day["date"]} · {escape(turn["party"])} · {hits} mention{"s" if hits != 1 else ""}</li>')
                     day_hits += hits
+            points.append([day_hits, first])
             mentions += day_hits
             positive_days += bool(day_hits)
             rate = day_hits * 10000 / day_words
             day_rows.append(f'<tr><td><a href="{day["url"]}">{day["date"]}</a></td><td>{day_hits:,}</td><td>{day_words:,}</td><td>{rate:.2f}</td></tr>')
+        preview["series"][phrase] = points[::-1]
         title = f'“{phrase}” in Canadian House of Commons debates'
         summary = (f'The phrase “{phrase}” appeared {mentions:,} times in {interventions:,} interventions '
                    f'across {positive_days} of the {len(sittings)} sittings indexed from {status["start"]} to {status["end"]}.')
@@ -102,4 +113,6 @@ def reports(root, stage, tool, page):
     for path in paths:
         ET.SubElement(ET.SubElement(sitemap,"url"),"loc").text = "https://coolcode.ca" + tool["url"] + path
     ET.ElementTree(sitemap).write(stage/"sitemap.xml",encoding="utf-8",xml_declaration=True)
+    payload = json.dumps(preview,ensure_ascii=False,separators=(",",":")).replace("<",r"\u003c")
+    page = page.replace("<!-- preview -->", payload)
     return page.replace("<!-- coverage -->",escape(coverage)).replace("<!-- featured -->",tiles("phrases/",entries[:4])).replace("<!-- source-links -->",sources)

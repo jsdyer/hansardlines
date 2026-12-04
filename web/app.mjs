@@ -1,4 +1,4 @@
-import {prepare, search, words, rate, excerpt} from "./model.mjs";
+import {prepare, search, words, rate, excerpt, plotValues, leadingSpeakers} from "./model.mjs";
 const el = id => document.getElementById(id);
 const create = (tag, text) => Object.assign(document.createElement(tag), {textContent:text});
 const number = n => n.toLocaleString("en-CA");
@@ -21,7 +21,9 @@ async function load(initial) {
   if (!loading) loading = (async () => {
     const response = await fetch("./data/corpus.json");
     if (!response.ok) throw Error("data");
-    corpus = prepare(await response.json());
+    const raw = await response.json();
+    if (raw.length !== preview.days.length || raw.some((d,i)=>d.url!==preview.days[i].url)) throw Error("Edition changed");
+    corpus = prepare(raw);
     const parties = [...new Set(corpus.flatMap(d=>d.turns.map(t=>t.party)))].sort();
     options("party",parties.map(p=>[p,p]),initial.get("party"));
     speakers(initial.get("speaker"));
@@ -43,47 +45,230 @@ function appendMatches() {
   el("more").hidden = shown >= result.matches.length;
 }
 
-async function run(initial = new URLSearchParams()) {
-  const query = el("phrase").value.trim();
-  if (!words(query).length) {
-    el("status").textContent = "Enter a word or phrase containing letters or numbers.";
-    el("results").hidden = true;
-    return;
-  }
-  el("status").textContent = "Reading the English Hansard index…";
-  try {
-    await load(initial);
-    const filter = Object.fromEntries(["party","speaker","sitting"].map(id=>[id,el(id).value]));
-    // Read the latest value after an in-flight download.
-    activePhrase = el("phrase").value.trim();
-    if (!words(activePhrase).length) {el("status").textContent="Enter a word or phrase."; return;}
-    result = search(corpus,activePhrase,filter);
-    result.matches.sort((a,b)=>b.date.localeCompare(a.date));
-    const share = new URLSearchParams({q:activePhrase});
-    for (const [key,value] of Object.entries(filter)) if (value) share.set(key,value);
-    // Fragment links keep the search and selections off the site's request logs.
-    history.replaceState(null,"","#"+share.toString());
-    el("status").textContent = result.count ? "Search complete." : "No matches. Try a shorter phrase or widen the filters.";
-    el("results").hidden = false;
-    el("result-title").textContent = "“"+activePhrase+"” in debate";
-    el("summary").textContent = number(result.count)+" mentions in "+number(result.matches.length)+" interventions · "+rate(result.count,result.words)+" mentions per 10,000 words ("+number(result.words)+" words searched).";
-    const table = document.createElement("table");
-    const header = table.createTHead().insertRow();
-    for (const label of ["Sitting","Mentions","Words","Per 10,000"]) header.append(create("th",label));
-    const tbody = table.createTBody();
-    for (const day of [...result.days].reverse()) {
-      const row = tbody.insertRow();
-      for (const value of [day.date,number(day.hits),number(day.words),rate(day.hits,day.words)]) row.append(create("td",value));
+const preview = JSON.parse(el("preview").textContent);
+let phrases=[], series=[], selected="", active=0, detailed=false, revision=0;
+const fmtDate = date => new Date(date+"T12:00:00Z").toLocaleDateString("en-CA",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
+const button = (text,fn) => {
+  const b=create("button",text); b.type="button"; b.onclick=fn; return b;
+};
+const link = (text,url) => Object.assign(create("a",text),{href:url});
+const focus = node => {node.tabIndex=-1;node.focus();};
+const normalized = () => el("measure").value==="rate";
+const valueText = n => n===null ? "No words" : normalized() ? n.toFixed(2) : number(n);
+function fields(qs) {
+  el("phrase").value=qs[0];
+  el("other").value=qs[1]||"";
+}
+function state() {
+  const params=new URLSearchParams({q:phrases[0]});
+  if (phrases[1]) params.set("with",phrases[1]);
+  if (!detailed) params.set("preview","1");
+  if (normalized()) params.set("rate","1");
+  if (active) params.set("show","2");
+  if (selected) params.set("sitting",selected);
+  if (detailed) for(const id of ["party","speaker"]) if(el(id).value)params.set(id,el(id).value);
+  return params;
+}
+function updateURL() {
+  history.replaceState(null,"","#"+state());
+}
+function draw(save=true) {
+  const {rows,top,best}=plotValues(series,normalized());
+  const picked=rows.findIndex(d=>String(d.number)===selected);
+  const i=picked<0?best:picked;
+  const d=rows[i];
+  if(picked<0)selected="";
+  el("plot").hidden=false;
+  el("filters").hidden=!detailed;
+  el("results").hidden=!detailed;
+  el("sitting").value=selected;
+  const scope=el("scope");
+  const filters=detailed?[el("party").value,el("speaker").value].filter(Boolean):[];
+  scope.hidden=!filters.length;
+  scope.replaceChildren();
+  if(filters.length)scope.append("Chart filtered to "+filters.join(" · ")+" ",button("Clear speaker and party",()=>{
+    el("party").value="";speakers("");recompute();focus(el("legend"));
+  }));
+  el("legend").replaceChildren(...series.map((s,k)=>{
+    const total=s.days.reduce((n,t)=>n+t.hits,0);
+    const all=s.days.reduce((n,t)=>n+t.words,0);
+    const present=s.days.filter(t=>t.hits>0).length;
+    const item=create("span",phrases[k]+" · "+number(total)+" mentions in "+present+" of "+s.days.length+" sittings"+(normalized()?" · "+rate(total,all)+" per 10,000":""));
+    item.className="key k"+k;
+    return item;
+  }));
+  el("scale").replaceChildren(create("span",number(top)),create("span",number(top/2)),create("span","0"));
+  el("dates").replaceChildren(create("span",fmtDate(rows[0].date)),create("span",fmtDate(rows.at(-1).date)));
+  const hadFocus=el("bars").contains(document.activeElement);
+  const bars=rows.map((row,j)=>{
+    const b=button("",()=>{selected=String(row.number);draw();});
+    const units=normalized()?" per 10,000 words":" mentions";
+    b.title=fmtDate(row.date)+" · "+phrases.map((q,k)=>q+" "+valueText(row.values[k])).join(" · ")+(row.words?units:"");
+    b.setAttribute("aria-label",b.title);
+    b.setAttribute("aria-pressed",String(j===i));
+    b.tabIndex=j===i?0:-1;
+    b.onkeydown=e=>{
+      const target={ArrowRight:j+1,ArrowLeft:j-1,Home:0,End:rows.length-1}[e.key];
+      if(target===undefined)return;
+      e.preventDefault();
+      const next=bars[Math.min(rows.length-1,Math.max(0,target))];
+      next.focus();next.click();
+    };
+    for(const [k,value] of row.values.entries()){
+      const mark=create("span","");
+      mark.className="k"+k;
+      mark.style.height=((value||0)/top*100)+"%";
+      if(value)mark.style.minHeight="2px";
+      b.append(mark);
     }
-    el("by-day").replaceChildren(table); el("matches").replaceChildren(); shown = 0; appendMatches();
-  } catch {
-    el("status").textContent = "The speech index could not be loaded. Try again or open one of the phrase reports below.";
-    el("results").hidden = true;
+    return b;
+  });
+  el("bars").replaceChildren(...bars);
+  if(hadFocus)bars[i].focus({preventScroll:true});
+  el("pick-date").value=String(d.number);
+  const day=el("day");
+  const heading=(!selected&&d.values.some(v=>v>0)?"Highest bar · ":"")+"Open Hansard for "+fmtDate(d.date);
+  day.replaceChildren(link(heading,preview.days[i].url),create("small"," · Sitting "+d.number+" · "+number(d.words)+" words"+(detailed?" after filters":"")));
+  for(const [k,s] of series.entries()){
+    const point=s.days[i];
+    const line=create("p",phrases[k]+" · "+number(point.hits)+" mentions · "+rate(point.hits,d.words)+" per 10,000");
+    line.className="key k"+k;
+    const first=point.first;
+    if(first)line.append(" · ",link("Read "+first[0]+" in Hansard",first[1]));
+    day.append(line);
+  }
+  const choices=el("choices");
+  choices.replaceChildren();
+  if(!detailed){
+    choices.append(button("Read this sitting",()=>openFull(String(d.number),d.hits||series.length===1?0:1)),
+      button("All speeches and filters",()=>openFull("",0)));
+  } else {
+    for(const [k,q] of phrases.entries()){
+      const b=button("Read “"+q+"”",()=>{active=k;extra();updateURL();focus(el("result-title"));});
+      b.setAttribute("aria-pressed",String(k===active));choices.append(b);
+    }
+    if(selected)choices.append(button("All sittings",()=>{selected="";draw();focus(el("day"));}));
+    extra();
+  }
+  for (const b of el("pairs").children)b.setAttribute("aria-pressed",String(b.dataset.pair===JSON.stringify(phrases)));
+  if(save)updateURL();
+}
+function extra() {
+  const all=series[active];
+  activePhrase=phrases[active];
+  const days=all.days.filter(d=>!selected||String(d.number)===selected);
+  const matches=all.matches.filter(m=>!selected||String(m.number)===selected).sort((a,b)=>b.date.localeCompare(a.date));
+  result={days,matches,count:days.reduce((n,d)=>n+d.hits,0),words:days.reduce((n,d)=>n+d.words,0)};
+  el("status").textContent=result.count?"Search complete.":"No matches. Try a shorter phrase or widen the filters.";
+  if(result.count)el("status").append(" ",button("Jump to speeches ↓",()=>focus(el("result-title"))));
+  el("result-title").textContent="“"+activePhrase+"” · "+(selected?fmtDate(days[0].date):"All sittings");
+  el("summary").textContent=number(result.count)+" mentions in "+number(matches.length)+" interventions · "+rate(result.count,result.words)+" mentions per 10,000 words ("+number(result.words)+" words searched).";
+  const table=document.createElement("table");
+  const header=table.createTHead().insertRow();
+  for(const label of ["Sitting","Mentions","Words","Per 10,000"])header.append(create("th",label));
+  const tbody=table.createTBody();
+  for(const d of [...days].reverse()){
+    const row=tbody.insertRow();
+    row.insertCell().append(link(d.date,preview.days.find(p=>p.number===d.number).url));
+    for(const value of [number(d.hits),number(d.words),rate(d.hits,d.words)])row.append(create("td",value));
+  }
+  el("by-day").replaceChildren(table);
+  el("matches").replaceChildren();shown=0;appendMatches();
+  const leaders=el("leaders");leaders.replaceChildren();
+  if(el("speaker").value){
+    leaders.append(button("Show all speakers",()=>{el("speaker").value="";recompute();focus(el("result-title"));}));
+  } else if(matches.length){
+    leaders.append(create("h3","Most mentions by speaker"),create("p","Select a speaker to filter both phrases. Repeated mentions count each time."));
+    const ranks=leadingSpeakers(matches).slice(0,5);
+    for(const [speaker,hits] of ranks){
+      const b=button("",()=>{el("speaker").value=speaker;recompute();focus(el("result-title"));});
+      b.append(create("span",speaker),create("strong",number(hits)));
+      b.style.setProperty("--fill",hits/ranks[0][1]*100+"%");
+      leaders.append(b);
+    }
   }
 }
-el("search").addEventListener("submit",e=>{ e.preventDefault(); run(); });
-el("party").addEventListener("change",()=>{speakers(el("speaker").value);run();});
-for (const field of ["speaker","sitting"]) el(field).addEventListener("change",()=>run());
-el("more").addEventListener("click",appendMatches);
-const initial = new URLSearchParams(location.hash.slice(1));
-if (initial.get("q")) {el("phrase").value=initial.get("q").slice(0,180);run(initial);}
+function recompute(){
+  const filters={party:el("party").value,speaker:el("speaker").value};
+  series=phrases.map(q=>{
+    const s=search(corpus,q,filters);
+    for(const d of s.days){
+      const m=s.matches.find(m=>m.number===d.number);
+      if(m)d.first=[m.speaker,m.url];
+    }
+    return s;
+  });
+  draw();
+}
+async function openFull(day,idx,initial=null,scroll=true){
+  const seq=++revision;
+  const qs=initial?[initial.get("q"),initial.get("with")].filter(Boolean):phrases.slice();
+  el("status").textContent="Reading the English Hansard index…";
+  try {
+    await load(initial||new URLSearchParams());
+    if(seq!==revision)return;
+    if(initial||!detailed){
+      el("party").value=initial?.get("party")||"";
+      if(el("party").selectedIndex<0)el("party").value="";
+      speakers(initial?.get("speaker")||"");
+    }
+    phrases=qs;fields(qs);selected=day;active=idx&&qs.length>1?1:0;detailed=true;
+    recompute();
+    if(scroll)focus(el("result-title"));
+  } catch {
+    if(seq===revision)el("status").textContent="Could not load the speeches. Reload this page or open a phrase report below.";
+  }
+}
+function pick(qs,day="",save=true){
+  revision++;
+  phrases=qs;fields(qs);selected=day;active=0;detailed=false;
+  series=qs.map(q=>({days:preview.days.map((d,i)=>{
+    const [hits,source]=preview.series[q][i];
+    return {...d,hits,first:source&&[source[0],d.url+"#Int-"+source[1]]};
+  })}));
+  el("status").textContent="";
+  draw(save);
+}
+for(const d of preview.days)el("pick-date").add(new Option(fmtDate(d.date)+" · No. "+d.number,String(d.number)));
+el("pick-date").onchange=()=>{selected=el("pick-date").value;draw();};
+el("expand").hidden=preview.pairs.length<=2;
+el("expand").onclick=()=>{
+  const expanded=el("pairs").classList.toggle("expanded");
+  el("expand").textContent=expanded?"Fewer pairs":"More pairs";
+  el("expand").setAttribute("aria-expanded",String(expanded));
+};
+for(const pair of preview.pairs){
+  const b=button(pair.join(" / "),()=>pick(pair));
+  b.dataset.pair=JSON.stringify(pair);el("pairs").append(b);
+}
+for(const q of Object.keys(preview.series))el("suggestions").append(new Option(q,q));
+el("explore").hidden=false;
+el("search").addEventListener("submit",e=>{
+  e.preventDefault();
+  const qs=[el("phrase").value.trim(),el("other").value.trim()].filter(Boolean);
+  if(!words(el("phrase").value).length||qs.some(q=>!words(q).length)){
+    el("status").textContent="Enter words or numbers in each phrase, or leave the second box empty.";return;
+  }
+  const params=new URLSearchParams({q:qs[0],with:qs[1]||""});
+  if(detailed)for(const id of ["speaker","party"])params.set(id,el(id).value);
+  openFull("",0,params,false);
+});
+el("party").onchange=()=>{speakers(el("speaker").value);recompute();};
+el("speaker").onchange=recompute;
+el("sitting").onchange=()=>{selected=el("sitting").value;draw();};
+el("more").onclick=appendMatches;
+el("measure").onchange=()=>draw();
+function restore(){
+  const p=new URLSearchParams(location.hash.slice(1));
+  el("measure").value=p.has("rate")?"rate":"count";
+  const qs=[p.get("q"),p.get("with")].filter(Boolean);
+  if(!p.get("q")||qs.some(q=>q.length>180||!words(q).length)){pick(preview.pairs[0],"",false);return;}
+  if(p.has("preview")&&qs.every(q=>Object.hasOwn(preview.series,q)))pick(qs,p.get("sitting")||"",false);
+  else {fields(qs);openFull(p.get("sitting")||"",p.get("show")==="2"?1:0,p,false);}
+}
+document.querySelector(".skip").addEventListener("click",event=>{
+  event.preventDefault();
+  focus(el("main"));
+});
+window.addEventListener("hashchange",restore);
+restore();

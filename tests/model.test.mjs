@@ -26,3 +26,18 @@ test("excerpts include late mentions and retain curly apostrophes",()=>{
   assert.match(context,/Canada’s supply-management/);
   assert.ok(context.startsWith("…"));
 });
+
+import {plotValues,leadingSpeakers} from "../web/model.mjs";
+test("two phrases share a zero baseline, rates distinguish silence and absent words",()=>{
+  const a={days:[{hits:4,words:200},{hits:2,words:20},{hits:0,words:0}]};
+  const b={days:[{hits:9,words:200},{hits:0,words:20},{hits:0,words:0}]};
+  assert.equal(plotValues([a,b],false).best,0);
+  const normalized=plotValues([a,b],true);
+  assert.equal(normalized.best,1);
+  assert.deepEqual(normalized.rows.map(r=>r.values),[[200,450],[1000,0],[null,null]]);
+  assert.equal(normalized.top,1000);
+  assert.equal(plotValues([{days:[{hits:0,words:1}]}],false).top,1);
+});
+test("speaker totals count repeated mentions and break ties by name",()=>{
+  assert.deepEqual(leadingSpeakers([{speaker:"Z",hits:1},{speaker:"A",hits:4},{speaker:"Z",hits:3}]),[["A",4],["Z",4]]);
+});

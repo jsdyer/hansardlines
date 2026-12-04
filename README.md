@@ -1,9 +1,9 @@
 # Hansard Lines
 
-[Search House of Commons debates on CoolCode.ca](https://coolcode.ca/hansardlines/). Look up your own phrase, compare dates, filter by speaker or recorded party, and open the exact intervention in the official parliamentary record. The initial page includes four browsable phrase summaries and a link to the full static directory without downloading the speech index.
+[Search House of Commons debates on CoolCode.ca](https://coolcode.ca/hansardlines/). Look up your own phrase, compare dates, filter by speaker or recorded party, and open the exact intervention in the official parliamentary record. The opening chart compares housing and groceries without downloading the speech index. Try [Halifax and Vancouver](https://coolcode.ca/hansardlines/#q=Halifax&with=Vancouver&preview=1) or choose More pairs. The [phrase directory](https://coolcode.ca/hansardlines/phrases/) also works without JavaScript.
 
 <!-- coolcode:guide -->
-Search consecutive words across the most recent 20 numbered sittings available in the current session of the Canadian House of Commons. Each result opens the official speaker turn. Compare mentions per 10,000 words and filter by sitting, recorded party or speaker. The English edition includes translated remarks. Published phrase reports work without JavaScript.
+Start with housing and groceries, or compare Halifax and Vancouver. Each group of bars represents a House of Commons sitting. Choose a date for links to the exact remarks. Switch to mentions per 10,000 words to account for debates of different lengths. Search your own phrases to rank speakers and read excerpts. The English edition includes translations.
 <!-- /coolcode:guide -->
 
 ## Coverage and sources
@@ -15,6 +15,8 @@ The index includes text in attributed intervention paragraphs, including quotati
 The House of Commons supplies the debates under the [Speaker’s Permission](https://www.ourcommons.ca/en/important-notices). This non-commercial tool is an unofficial index. For full context and the authoritative text, follow each link to the official transcript. Search inputs and filters are processed locally. Shareable selections use URL fragments.
 
 ## Expand or customize
+
+The default comparison is the first entry in `comparisons` in `config.json`. Add a pair such as `["rent", "housing"]` using exact entries from `phrases`. A single-entry comparison is also valid. Rebuild to regenerate the compact chart index, static reports and sitemap. The preview links to the first matching intervention for each phrase and sitting. It selects the tallest bar initially, taking the earliest sitting in a tie. If every value is zero it selects the first sitting. Both series share the same scale. In the full search, party and speaker filters affect both series and their denominators. Picking a date narrows the excerpts while keeping the other dates on the chart. Speaker bars rank up to five names by mentions in the selected results. A dash indicates that the filtered sitting contains no indexed words. Copy the page URL to share a selection. The rolling window can change when the weekly edition is replaced.
 
 Edit `config.json` to change the number of sittings or add an English word group to the phrase directory. Use distinct phrases that generate different lowercase ASCII directory names. Interactive searches accept arbitrary words independently of the curated list. Run the collector for changes to the corpus window. A failed collection or validation stops publication and keeps the previous live snapshot. Adding a curated report only needs the offline build.
 

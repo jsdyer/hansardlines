@@ -1,4 +1,70 @@
 {
   "sitting_window": 20,
-  "phrases": ["housing", "cost of living", "health care", "food banks", "climate change", "international trade", "supply management", "public transit"]
+  "phrases": [
+    "housing",
+    "groceries",
+    "immigration",
+    "artificial intelligence",
+    "tariffs",
+    "Halifax",
+    "Vancouver",
+    "food banks",
+    "privacy",
+    "health care",
+    "cost of living",
+    "fisheries",
+    "internet",
+    "defence",
+    "Canada Post",
+    "rent",
+    "data centres",
+    "ferries",
+    "affordability",
+    "pipelines",
+    "wildfires",
+    "child care",
+    "homelessness",
+    "electricity",
+    "softwood lumber",
+    "inflation",
+    "climate change",
+    "international trade",
+    "supply management",
+    "public transit",
+    "AI"
+  ],
+  "comparisons": [
+    [
+      "housing",
+      "groceries"
+    ],
+    [
+      "Halifax",
+      "Vancouver"
+    ],
+    [
+      "AI",
+      "artificial intelligence"
+    ],
+    [
+      "food banks",
+      "cost of living"
+    ],
+    [
+      "immigration",
+      "health care"
+    ],
+    [
+      "privacy",
+      "internet"
+    ],
+    [
+      "tariffs",
+      "softwood lumber"
+    ],
+    [
+      "ferries",
+      "fisheries"
+    ]
+  ]
 }
