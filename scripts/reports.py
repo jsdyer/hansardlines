@@ -6,6 +6,7 @@ import re
 from urllib.parse import quote
 from xml.etree import ElementTree as ET
 
+from history_pages import generate
 from hansard import LATEST, TERMS, make_status, words, count_phrase
 
 
@@ -52,11 +53,16 @@ def reports(root, stage, tool, page):
                f'<a href="{LATEST}">Latest House of Commons Hansard</a>')
     coverage = f'{period(status)}. Last checked {status["checked_at"]}.'
     paths = ["phrases/"]
+    archive = {}
+    if settings.get("history"):
+        current = status["parliament"],status["session"],sittings[-1]["number"]
+        historical,archive = generate(stage,tool,template,settings["history"],current,status["checked_at"])
+        paths.extend(historical)
     entries = []
     pairs = settings.get("comparisons", [phrases[:2]])
     if not pairs or any(not isinstance(pair,list) or not 1 <= len(pair) <= 2 or any(q not in phrases for q in pair) for pair in pairs):
         raise ValueError("Each comparison needs one or two directory phrases")
-    preview = dict(pairs=pairs, days=[dict(number=d["number"], date=d["date"], url=d["url"], words=w)
+    preview = dict(history=archive,pairs=pairs, days=[dict(number=d["number"], date=d["date"], url=d["url"], words=w)
                                      for d,w in zip(sittings,totals)], series={})
     directory = stage / "phrases"
     directory.mkdir()
@@ -91,6 +97,10 @@ def reports(root, stage, tool, page):
         summary = (f'The phrase “{phrase}” appeared {mentions:,} times in {interventions:,} interventions '
                    f'across {positive_days} of the {len(sittings)} sittings indexed from {status["start"]} to {status["end"]}.')
         action = f'<a class="action" href="../../#q={quote(phrase)}">Explore “{escape(phrase)}” by speaker or party →</a>'
+        if phrase in archive:
+            action += f' · <a href="../../history/{archive[phrase]}/">Compare earlier years</a>'
+            if phrase == "tariffs":
+                action += ' · <a href="../../history/tariffs/">Compare tariff and tariffs together</a>'
         source_section = ('<h2>Read the recent exchanges</h2><ul>'+''.join(examples)+'</ul>' if examples else
                           '<p>Try a related word in the full index to see whether members used a different expression.</p>')
         body = f"""<p>{escape(coverage)}</p><p>{action}</p>
@@ -108,6 +118,8 @@ def reports(root, stage, tool, page):
     title = "Phrases in recent Canadian House debates"
     desc = "Choose a topic to compare mentions by sitting date, then follow the links into the official House of Commons exchanges."
     body = f'<p>{escape(coverage)}</p>{tiles("",entries)}<p><a href="../">Search your own phrase</a> · {sources}</p>'
+    if archive:
+        body = '<p><a href="../history/">Explore earlier years by phrase</a></p>' + body
     (directory / "index.html").write_text(template(title,desc,"phrases/",1,body,tool), encoding="utf-8")
     sitemap = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
     for path in paths:

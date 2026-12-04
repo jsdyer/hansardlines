@@ -95,3 +95,18 @@ body:has(#explore) [data-coolcode-commitments]{margin:.35rem 0}
 #scope{padding:.45rem .65rem;background:#fff0c5;margin-bottom:.6rem}
 #scope button,#status button{background:transparent;border:none;text-decoration:underline;color:var(--green);padding:.2rem;min-height:34px}
 #legend{scroll-margin-top:1rem}
+
+.history-link{margin:.6rem 0;font-weight:650}
+.long-view{overflow-wrap:anywhere}
+.long-view form:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:.8rem;align-items:end}
+.long-view input,.long-view select{min-width:0;max-width:100%;width:100%;display:block;margin-top:.25rem}
+.long-view .era{margin:1.1rem 0;font-variant-numeric:tabular-nums}
+.long-view .track{display:block;height:1rem;margin:.25rem 0;background:#e2ebe3;border-radius:.18rem}
+.long-view .track i{display:block;height:100%;background:#196051;border-radius:inherit}
+#comparison .era:first-child i{background:#925024}
+#granularity [aria-pressed=false]{background:var(--surface);color:var(--green)}
+.long-view summary{cursor:pointer;padding:.65rem 0;font-weight:650}
+.long-view details li{padding:.3rem 0}
+
+#download{margin-inline-start:.75rem}
+.long-view a{overflow-wrap:anywhere}

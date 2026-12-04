@@ -80,6 +80,14 @@ function draw(save=true) {
   const d=rows[i];
   if(picked<0)selected="";
   el("plot").hidden=false;
+  const older=el("older");
+  older.replaceChildren();
+  for(const phrase of phrases){
+    const entry=Object.entries(preview.history||{}).find(([name])=>name.toLowerCase()===phrase.toLowerCase());
+    if(!entry)continue;
+    older.append(older.childElementCount?" · ":"Earlier years across all speakers · ",link(entry[0],"history/"+entry[1]+"/"));
+  }
+  older.hidden=!older.childElementCount;
   el("filters").hidden=!detailed;
   el("results").hidden=!detailed;
   el("sitting").value=selected;

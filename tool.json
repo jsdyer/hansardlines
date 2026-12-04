@@ -1,7 +1,7 @@
 {
   "id": "hansardlines",
   "title": "Hansard Lines",
-  "description": "Compare two phrases in Canada’s House of Commons. Pick a date to read what MPs said.",
+  "description": "Track how often MPs mentioned tariffs, housing and other topics since 2021. Search recent House debates by phrase, speaker or party.",
   "category": "disclosures",
   "tags": [
     "Hansard",
@@ -16,7 +16,11 @@
     "housing",
     "tariffs",
     "debates",
-    "MP speeches"
+    "MP speeches",
+    "trade war",
+    "Trump tariffs",
+    "parliamentary history",
+    "before and after"
   ],
   "icon": "mic-vocal",
   "url": "/hansardlines/",
@@ -25,7 +29,7 @@
   "access": "browser",
   "data_info": {
     "mode": "snapshot",
-    "detail": "House of Commons English Hansard XML supplies the speakers, debate text and links to the official transcript for each sitting.",
+    "detail": "Weekly English House of Commons Hansard updates extend historical phrase counts and a rolling index of the latest 20 sittings for full-text searches.",
     "cadence": "Weekly",
     "probes": [
       {

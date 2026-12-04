@@ -66,5 +66,57 @@
       "ferries",
       "fisheries"
     ]
-  ]
+  ],
+  "history": {
+    "closed_sessions": [
+      [
+        44,
+        1,
+        391
+      ]
+    ],
+    "phrases": [
+      "housing",
+      "groceries",
+      "immigration",
+      "artificial intelligence",
+      "tariffs",
+      "Halifax",
+      "Vancouver",
+      "food banks",
+      "privacy",
+      "health care",
+      "cost of living",
+      "fisheries",
+      "internet",
+      "defence",
+      "Canada Post",
+      "rent",
+      "data centres",
+      "ferries",
+      "affordability",
+      "pipelines",
+      "wildfires",
+      "child care",
+      "homelessness",
+      "electricity",
+      "softwood lumber",
+      "inflation",
+      "climate change",
+      "international trade",
+      "supply management",
+      "public transit",
+      "AI",
+      "tariff",
+      "Donald Trump",
+      "trade war",
+      "steel",
+      "aluminum",
+      "CUSMA",
+      "NAFTA",
+      "United States"
+    ],
+    "cutoff": "2025-03-04",
+    "window": 50
+  }
 }

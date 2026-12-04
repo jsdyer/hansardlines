@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 import time
 from urllib.request import Request, urlopen
 from urllib.error import URLError
+from archive import update, write
 from hansard import LATEST, make_status, parse_sitting, sitting_url, xml_url
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -88,7 +89,14 @@ def refresh(root=ROOT):
             raise ValueError("Official source regressed to an older edition")
         for name, data in [("corpus.json", sittings), ("status.json", status)]:
             (stage / name).write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
-        for name in ("corpus.json", "status.json"):
+        names = ["corpus.json", "status.json"]
+        config = json.loads((root / "config.json").read_text()).get("history")
+        if config:
+            history = update(config,json.loads((target/"history.json").read_text()),
+                             (parliament,session,last),sittings,get)
+            write(stage/"history.json",history)
+            names.append("history.json")
+        for name in names:
             (stage / name).replace(target / name)
     print(json.dumps(status, indent=2))
 

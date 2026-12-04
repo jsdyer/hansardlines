@@ -12,6 +12,7 @@
 <main id="main">
   <h1>{{TITLE}}</h1>
   <p class="intro">{{DESCRIPTION}}</p>{{COMMITMENTS}}
+  <p class="history-link"><a href="history/tariffs/">Did tariff talk increase after March 2025?</a> · <a href="history/">Compare earlier years by topic</a></p>
   <section class="search" aria-labelledby="search-title">
     <h2 id="search-title" class="offscreen">Compare debate phrases</h2>
     <p id="coverage"><!-- coverage --></p>
@@ -35,7 +36,7 @@
         <div id="dates"></div>
         <label class="date-picker">Read a sitting<select id="pick-date"></select></label>
         <div id="day" aria-live="polite"></div>
-        <div id="choices"></div>
+        <div id="choices"></div><p id="older" hidden></p>
       </div>
     </div>
     <div id="filters" hidden>

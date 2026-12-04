@@ -94,6 +94,28 @@ def main():
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 page.set_viewport_size({"width":1120,"height":850})
                 page.screenshot(path=str(screenshots/"desktop.png"))
+                page.goto(base+"history/tariffs/")
+                expect(page.locator("#comparison .era")).to_have_count(2)
+                expect(page.locator("#comparison")).to_contain_text("2024-12-17")
+                expect(page.locator("#comparison")).to_contain_text("2025-05-26")
+                page.locator("#window").select_option("20")
+                page.locator("#cut").fill("2024-06-01")
+                page.get_by_role("button",name="Compare",exact=True).click()
+                expect(page.locator("#comparison")).to_contain_text("20 sittings")
+                assert '#Int-' in page.locator('#comparison a').first.get_attribute('href')
+                with page.expect_download() as saved:
+                    page.locator('#download').click()
+                assert len(saved.value.path().read_text().splitlines()) == 41
+                page.reload()
+                expect(page.locator("#cut")).to_have_value("2024-06-01")
+                page.locator("#month").click()
+                assert page.locator("#timeline .era").count()>12
+                assert "2025-03 ·" not in page.locator("#timeline").inner_text()
+                page.locator("#topic").select_option("housing")
+                expect(page.locator("h1")).to_contain_text("housing")
+                expect(page.locator("#cut")).to_have_value("2024-06-01")
+                page.set_viewport_size({"width":320,"height":700})
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 assert not errors,errors
                 browser.close()
         finally:
