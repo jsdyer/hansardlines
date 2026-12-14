@@ -116,3 +116,9 @@ body:has(#explore) [data-coolcode-commitments]{margin:.35rem 0}
   #coverage{line-height:1.35;margin-top:0}
   #legend{margin-bottom:.5rem}
 }
+#member-view{border-top:4px solid #b6793b}
+#member-choose{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem}
+#member-choose a{padding:.45rem .75rem;border-radius:.25rem;border:1px solid var(--border)}
+#member-choose a[aria-current]{background:var(--green);color:white}
+#member-talks li>a:not(:first-child){display:inline-block;margin-right:.8rem;padding:.35rem 0}
+#member-view,.matches{overflow-wrap:anywhere}

@@ -1,3 +1,4 @@
+import {memberView,addVoteLinks} from './member.mjs';
 import {prepare, search, words, rate, excerpt, plotValues, leadingSpeakers} from "./model.mjs";
 const el = id => document.getElementById(id);
 const create = (tag, text) => Object.assign(document.createElement(tag), {textContent:text});
@@ -41,6 +42,7 @@ function appendMatches() {
     link.href = item.url;
     li.append(link,create("small",item.party+" · "+item.hits+" "+(item.hits === 1 ? "mention" : "mentions")),create("blockquote",excerpt(item.sample,activePhrase)));
     el("matches").append(li);
+    addVoteLinks(li,item);
   }
   shown = Math.min(shown+15,result.matches.length);
   el("more").hidden = shown >= result.matches.length;
@@ -71,6 +73,7 @@ function state() {
   return params;
 }
 function updateURL() {
+  el("member-view").hidden=true;
   history.replaceState(null,"","#"+state());
 }
 function draw(save=true) {
@@ -269,6 +272,18 @@ el("more").onclick=appendMatches;
 el("measure").onchange=()=>draw();
 function restore(){
   const p=new URLSearchParams(location.hash.slice(1));
+  el("member-view").hidden=!p.has("mp");
+  if(p.has("mp")){
+    pick(preview.pairs[0],"",false);
+    const rev=revision;
+    el("member-title").textContent="Looking up this member…";
+    load(new URLSearchParams()).then(()=>{
+      if(rev!==revision)return;
+      el("filters").hidden=true;
+      return memberView(p,corpus,()=>rev===revision);
+    }).catch(()=>{if(rev===revision)el("member-title").textContent="Member records are unavailable. Try the linked source or reload.";});
+    return;
+  }
   el("measure").value=p.has("rate")?"rate":"count";
   const qs=[p.get("q"),p.get("with")].filter(Boolean);
   if(!p.get("q")||qs.some(q=>q.length>180||!words(q).length)){pick(preview.pairs[0],"",false);return;}

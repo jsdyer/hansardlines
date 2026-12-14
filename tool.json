@@ -1,7 +1,7 @@
 {
   "id": "hansardlines",
   "title": "Hansard Lines",
-  "description": "Track how often MPs mentioned tariffs, housing and other topics since 2021. Search recent House debates by phrase, speaker or party.",
+  "description": "Track how often MPs mentioned tariffs, housing and other topics since 2021. Search recent speeches and compare a member’s remarks with recorded votes.",
   "category": "disclosures",
   "tags": [
     "Hansard",

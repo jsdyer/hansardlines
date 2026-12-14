@@ -3,7 +3,7 @@
 [Search House of Commons debates on CoolCode.ca](https://coolcode.ca/hansardlines/). Look up your own phrase, compare dates, filter by speaker or recorded party, and open the exact intervention in the official parliamentary record. The opening chart compares housing and groceries without downloading the speech index. Try [Halifax and Vancouver](https://coolcode.ca/hansardlines/#q=Halifax&with=Vancouver&preview=1) or choose More pairs. The [phrase directory](https://coolcode.ca/hansardlines/phrases/) also works without JavaScript.
 
 <!-- coolcode:guide -->
-Try tariff and tariffs together around March 4, 2025. Compare equal numbers of House sittings on each side, change the cutoff, or switch the trend from years to months. Expand a year to read the official debates. The historical topics span all speakers in the English edition, including translations. Search any wording by speaker or party in the latest 20 sittings.
+Try tariff and tariffs together around March 4, 2025. Compare equal numbers of House sittings on each side, change the cutoff, or switch the trend from years to months. Expand a year to read the official debates. The historical topics span all speakers in the English edition, including translations. Search any wording by speaker or party in the latest 20 sittings. Open a linked MP to compare recent interventions and follow a tagged bill to the same member’s votes.
 <!-- /coolcode:guide -->
 
 ## Coverage and sources
@@ -42,3 +42,30 @@ python3 tests/browser_smoke.py
 ```
 
 Push to main to deploy through GitHub Pages. The Saturday collector at 10:47 UTC can also be dispatched manually via `refresh.yml`. It validates the complete edition, commits it with the Actions bot’s noreply identity and dispatches `pages.yml`. The separate weekly guard monitors the scheduled workflow. The hub can probe `data/status.json` for check date, sitting range and intervention count. Static result URLs are listed in the project `sitemap.xml`.
+
+## From a speech to the division
+
+[Follow Bill C-39](https://coolcode.ca/hansardlines/#mp=30552&bill=C-39&session=45-1)
+or open [the member’s recent remarks](https://coolcode.ca/hansardlines/#mp=30552).
+Only the House PersonId, session and bill code travel between tools. Results
+change as sittings leave the window. An empty list cannot establish silence,
+absence, or support for any measure.
+
+The normal refresh builds `web/data/attributions.json` from the same sitting
+XML, [House directory](https://www.ourcommons.ca/members/en/search/xml) and
+[LEGISinfo session records](https://www.parl.ca/legisinfo/en/bills/json?parlsession=45-1).
+An ordinary speaker must match the directory name and riding. An abbreviated
+turn uses the same House affiliation ID and exact name. Some role attributions
+omit the riding. To verify a new role in session 45-1, check its
+`PersonSpeaking/Affiliation@DbId` and the official profile link at
+`https://apps.ourcommons.ca/ParlDataWidgets/en/intervention/INTERVENTION_ID`.
+Store that affiliation ID as the key with [PersonId, intervention ID] in
+`scripts/roles-45-1.json`. Keep different sessions separate. Ambiguous or
+unmatched speakers remain searchable by text.
+
+Only explicit House Document Type 3 IDs matched to that session in LEGISinfo
+produce bill links. The mention can be part of a quotation or another debate.
+Read the linked transcript for context. The linked votes are individual motions.
+The member and bill lists carry separate check dates. On a failed lookup the
+last available same-session reference list is reused. No membership or motion
+is inferred from a free-text search.

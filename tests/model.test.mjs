@@ -41,3 +41,13 @@ test("two phrases share a zero baseline, rates distinguish silence and absent wo
 test("speaker totals count repeated mentions and break ties by name",()=>{
   assert.deepEqual(leadingSpeakers([{speaker:"Z",hits:1},{speaker:"A",hits:4},{speaker:"Z",hits:3}]),[["A",4],["Z",4]]);
 });
+
+import {identified, votes} from "../web/member.mjs";
+test("member links require matching session and speaker against the intervention ID",()=>{
+  const index={session:"45-1",members:{"7":["A","Riding"]},turns:{"8":[7,"C-39"]}};
+  const turn={id:"8",speaker:"A"};
+  assert.deepEqual(identified(index,turn,"/45-1/house/sitting-1/hansard"),{mp:"7",bills:["C-39"]});
+  assert.equal(identified(index,turn,"/44-1/house/sitting-1/hansard"),null);
+  assert.equal(identified(index,{...turn,speaker:"B"},"/45-1/house/sitting-1/hansard"),null);
+  assert.equal(votes(7,"C-39","45-1"),"https://coolcode.ca/voterecord/#mp=7&q=C-39&session=45-1&all=1");
+});

@@ -9,6 +9,7 @@ import time
 from urllib.request import Request, urlopen
 from urllib.error import URLError
 from archive import update, write
+import attributions
 from hansard import LATEST, make_status, parse_sitting, sitting_url, xml_url
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -77,10 +78,11 @@ def refresh(root=ROOT):
         raise ValueError("Choose a sitting window between 1 and 100")
     with TemporaryDirectory(dir=root / "web/data") as tmp:
         stage = Path(tmp)
-        sittings = []
+        sittings, xmls = [], []
         for number in range(max(1, last - window + 1), last + 1):
             print(f"Reading official Hansard {parliament}-{session}, sitting {number}", flush=True)
-            sittings.append(parse_sitting(get(xml_url(parliament, session, number)), parliament, session, number))
+            xmls.append(get(xml_url(parliament, session, number)))
+            sittings.append(parse_sitting(xmls[-1], parliament, session, number))
         status = make_status(sittings, datetime.now(timezone.utc).date().isoformat(), parliament, session)
         if status["end"] != edition_date:
             raise ValueError("Latest sitting does not match the official meeting date")
@@ -89,7 +91,12 @@ def refresh(root=ROOT):
             raise ValueError("Official source regressed to an older edition")
         for name, data in [("corpus.json", sittings), ("status.json", status)]:
             (stage / name).write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
-        names = ["corpus.json", "status.json"]
+        old = target / "attributions.json"
+        previous = json.loads(old.read_text()) if old.is_file() else {}
+        mapping = attributions.prepare(f"{parliament}-{session}", status["checked_at"], get, previous)
+        attributions.collect(mapping, xmls, sittings)
+        (stage / old.name).write_text(json.dumps(mapping, ensure_ascii=False, separators=(",",":"))+"\n")
+        names = ["corpus.json", "status.json", old.name]
         config = json.loads((root / "config.json").read_text()).get("history")
         if config:
             history = update(config,json.loads((target/"history.json").read_text()),
