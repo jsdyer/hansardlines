@@ -24,7 +24,6 @@ footer{border-top:1px solid var(--border)}.skip{position:absolute;left:-10000px}
 
 /* Keep the first comparison and its scale together, including on phones. */
 body:has(#explore) main{padding-top:1.3rem}
-body:has(#explore) h1{font-size:clamp(2.3rem,5vw,3.8rem)}
 body:has(#explore) .intro{max-width:none;margin:.5rem 0}
 body:has(#explore) [data-coolcode-commitments]{margin:.35rem 0}
 .search{margin-top:.9rem;padding:clamp(.8rem,2vw,1.35rem)}
@@ -122,3 +121,129 @@ body:has(#explore) [data-coolcode-commitments]{margin:.35rem 0}
 #member-choose a[aria-current]{background:var(--green);color:white}
 #member-talks li>a:not(:first-child){display:inline-block;margin-right:.8rem;padding:.35rem 0}
 #member-view,.matches{overflow-wrap:anywhere}
+
+/* The Commons reading desk is scoped to the interactive edition. */
+.hansard{
+  --ink:#112f28;--green:#07523c;--muted:#486258;
+  --paper:#f3f1e5;--surface:#fffef8;--border:#c6cfc0;
+  --rule:#a87633;--seat:#073c30;
+}
+.hansard :is(header,main,footer){width:min(100% - 2.5rem,74rem)}
+.hansard header{padding:.45rem 0;font-size:.87rem;border-bottom:0;gap:.35rem;align-items:center}
+.hansard header a:first-child{font-weight:750}
+#jump-search{font:inherit;font-weight:700;background:none;color:var(--green);padding:.15rem .55rem;min-height:36px;border-radius:1.5rem}
+#jump-search:hover{background:#dbe9d9}
+.hansard main#main{padding-top:0}
+.chamber{
+  display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);
+  align-items:center;gap:clamp(1rem,3vw,3.4rem);
+  padding:clamp(.95rem,2.3vw,2rem);
+  background:linear-gradient(115deg,#06372c,#134c39);
+  border-top:4px solid #af7438;border-bottom:4px double #f3d695;color:#fffaf0;
+}
+.front{min-width:0}
+.hansard .folio,.desk-label{
+  margin:0;font:700 .77rem/1.2 ui-monospace,monospace;letter-spacing:.11em;text-transform:uppercase;
+}
+.hansard .folio{color:#ffdc9f}
+.hansard .chamber h1{font:600 clamp(2.4rem,4.9vw,4.4rem)/1.04 Georgia,serif;letter-spacing:-.05em;margin-top:.28rem}
+.hansard .chamber .intro{margin:.55rem 0;font-size:1rem;max-width:62ch}
+.hansard .chamber [data-coolcode-commitments]{color:#d8ede3;font-size:.86rem}
+.hansard .chamber [data-coolcode-commitments] :is(a,small){color:inherit}
+.etching{background:center/contain no-repeat url("./chamber.svg");width:100%;aspect-ratio:480/246;max-width:29rem;justify-self:end}
+.hansard .history-link{margin:0;max-width:none;font-size:.92rem;padding:.65rem .1rem;border-bottom:1px solid #bcaf8f}
+.hansard .search{position:relative;padding:0;border:0;margin:.6rem 0 1rem;background:none}
+#coverage{margin:.2rem 0 .55rem;font-size:.88rem;font-variant-numeric:tabular-nums}
+#explore:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);border:1px solid var(--border);background:var(--surface)}
+.desk,#plot{min-width:0;padding:clamp(.8rem,1.6vw,1.4rem)}
+.desk{display:flex;flex-direction:column;gap:.9rem;background:#e0e8dc;border-right:1px solid #b6c5b6;border-top:4px solid var(--green)}
+.desk-label{color:var(--green)}
+#search{grid-template-columns:minmax(0,1fr);gap:.6rem;margin:0;font-size:.95rem}
+#search input{border-radius:0;padding:.55rem;font-size:1rem}
+#search label:before{content:"";display:inline-block;width:.7rem;height:.7rem;margin-right:.45rem;background:#156251}
+#search label:nth-of-type(2):before{background:#b25221}
+.hansard button{border-color:var(--green)}
+.submit-actions{display:grid;gap:.4rem;margin-top:.3rem;grid-template-columns:1fr 1fr}
+#search .submit-actions button{font-size:.88rem;line-height:1.26;grid-column:auto;padding:.42rem}
+#joint-search{background:#fffef8;color:var(--green)}
+.pair-row{display:grid;gap:.5rem}
+#pairs{display:flex;gap:.45rem}
+#pairs button,#choices button,#reading-mode button{border-radius:3px;overflow-wrap:anywhere}
+#pairs button{padding:.43rem .65rem;border-color:#628473;font-size:.88rem;line-height:1.25}
+#pairs button:not([aria-pressed=true]):not(:hover){background:#fffef9}
+#expand{justify-self:start;margin:0;min-height:36px}
+#status{margin:0;font-weight:600}
+.desk button:hover:not(:disabled),#choices button:hover:not(:disabled),.sitting-nav button:hover:not(:disabled),#reading-mode button:hover{background:#ffe2a5;color:#21372e}
+.plot-head{margin:0;border:0;padding:0 0 .6rem}
+.plot-head h3{font-size:1.5rem;letter-spacing:-.025em}
+.plot-head label{max-width:100%;flex-wrap:wrap}
+.plot-head select{padding:.4rem}
+#legend{font-size:.91rem;gap:.42rem .85rem;align-items:start}
+.graph{height:clamp(8.5rem,14vw,11.5rem)}
+#bars button:focus-visible,.hansard :focus-visible{outline:3px solid #2d60ac;outline-offset:2px}
+.sitting-nav{display:flex;align-items:center;gap:.5rem;margin:.75rem 0 .65rem;justify-content:start}
+.sitting-nav button{min-width:2.75rem;min-height:2.75rem;line-height:1;font-size:1.2rem}
+.sitting-nav button:disabled{background:#e5e7df;color:#59685f;cursor:default;border-color:#b8beb4}
+.sitting-nav .date-picker{margin:0;display:flex;flex:1;min-width:0}
+.sitting-nav .date-picker select{max-width:100%;flex:1;width:100%;font-weight:600}
+#day{border-left:3px solid var(--rule);background:#f6efdd}
+#choices button{padding:.45rem .65rem;font-size:.9rem}
+#choices [aria-pressed=false],#reading-mode [aria-pressed=false]{background:transparent;color:var(--green)}
+#reading-mode{display:flex;gap:.45rem;flex-wrap:wrap}
+.matches li{padding-block:1.2rem;overflow-wrap:anywhere}
+.matches li>a:first-child{font-size:1.12rem;font-weight:700}
+.matches blockquote{padding:.45rem .8rem;background:#f2f3e9;border-left:3px solid var(--series);max-width:86ch;font-size:1.12rem}
+.matches mark{background:#ffe19b;color:#192e23;padding:.08em}
+#leaders{max-width:48rem}
+#filters label{min-width:0}
+#filters select{font-size:1rem}
+.hansard #results{border-top:4px solid var(--rule)}
+.hansard :is(.reports,main>section:last-of-type){background:none;border:0;border-top:1px solid var(--border);padding-inline:0}
+.hansard .tiles li{background:#fffef8}
+@media(max-width:960px){
+  #explore:not([hidden]){display:block}
+  .desk{padding:.9rem;border-right:0;gap:.55rem}
+  #search{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40%}
+  .pair-row{display:flex;align-items:center}
+  .chamber{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
+}
+@media(max-width:700px){
+  .hansard :is(header,main,footer){width:calc(100% - 1.3rem)}
+  .chamber{display:block;position:relative;padding:.82rem}
+  .hansard .folio{font-size:.68rem;letter-spacing:.045em;line-height:1.4;max-width:69%}
+  .hansard .chamber h1{font-size:clamp(1.75rem,7.7vw,3rem);letter-spacing:-.047em;padding-right:26%}
+  .etching{position:absolute;right:.65rem;top:.7rem;width:28%;max-width:8.8rem}
+  .hansard .chamber .intro{font-size:.95rem;line-height:1.36;margin:.7rem 0 .3rem}
+  .hansard .history-link,#coverage{font-size:.81rem}
+  .hansard .history-link{padding:.38rem 0}
+  .hansard #coverage{line-height:1.35;margin:0 0 .38rem}
+  .desk-label{display:none}
+  #search{grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem;font-size:.86rem}
+  .submit-actions{grid-column:1/-1;margin-top:0}
+  #pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));flex:1;min-width:0;gap:.24rem}
+  #pairs button{padding:.22rem;font-size:.79rem;min-height:42px}
+  .pair-row{gap:.4rem;align-items:start}
+  #expand{white-space:normal;max-width:4rem;line-height:1.2}
+  .desk{gap:.45rem;padding:.65rem}
+  .sitting-nav .date-picker span{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+  .sitting-nav .date-picker select{padding:.3rem}
+  .sitting-nav{gap:.35rem}
+  #choices button{flex:1;min-width:7.5rem}
+  .plot-head label{flex-wrap:nowrap}
+  .plot-head{gap:.4rem}
+  .hansard #instructions{font-size:.86rem}
+}
+@media(max-width:430px){
+  .hansard .folio{max-width:69%}
+  .etching{top:1.2rem}
+  .hansard header{font-size:.79rem}
+  .hansard .chamber h1{font-size:clamp(1.34rem,6.55vw,1.9rem)}
+}
+@media print{
+  .hansard .chamber{color:#000;background:#fff;padding:0}
+  .hansard .chamber .folio,.hansard .chamber [data-coolcode-commitments]{color:#000}
+  .hansard .etching,.hansard .desk,#choices,#reading-mode{display:none}
+  .hansard #explore:not([hidden]){display:block}
+  .hansard .matches li{break-inside:avoid}
+  .hansard .graph{print-color-adjust:exact}
+}

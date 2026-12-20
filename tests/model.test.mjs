@@ -51,3 +51,22 @@ test("member links require matching session and speaker against the intervention
   assert.equal(identified(index,{...turn,speaker:"B"},"/45-1/house/sitting-1/hansard"),null);
   assert.equal(votes(7,"C-39","45-1"),"https://coolcode.ca/voterecord/#mp=7&q=C-39&session=45-1&all=1");
 });
+
+import {sharedInterventions,highlightParts} from "../web/model.mjs";
+test("pair within a turn even in different paragraphs, counting each turn once",()=>{
+  const a = search(corpus,"housing"), b = search(corpus,"rent");
+  const both=sharedInterventions(a,b);
+  assert.equal(both.days[0].hits,1);
+  assert.equal(both.matches[0].hits,1);
+  assert.deepEqual(both.matches[0].samples,["Housing and housing.", "Rent."]);
+  assert.equal(a.days[0].hits,2);
+  assert.equal(sharedInterventions(a,search(corpus,"Other")).matches.length,0);
+  assert.equal(sharedInterventions(a,{matches:[{...b.matches[0],url:"https://other.example/#Int-21"}]}).matches.length,0);
+});
+test("mark the original words in a long passage without exposing markup",()=>{
+  const [a,b,c]=highlightParts("house ".repeat(25)+"Canada’s supply-management <b>policy","Canada's supply management");
+  assert.ok(a.startsWith("…"));
+  assert.equal(b,"Canada’s supply-management");
+  assert.ok(c.includes("<b>"));
+  assert.deepEqual(highlightParts("household","house"),["household","",""]);
+});

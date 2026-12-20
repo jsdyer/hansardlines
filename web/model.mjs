@@ -49,14 +49,25 @@ export function rate(n, total) {
 
 // Show the actual phrase even when a member speaks in long paragraphs.
 export function excerpt(paragraph, query) {
+  return highlightParts(paragraph,query).join("");
+}
+
+// Return text segments for DOM insertion without changing spelling or punctuation.
+export function highlightParts(paragraph, query) {
   const needle = words(query);
   const offsets = Array.from(paragraph.matchAll(/[\p{L}\p{N}]+(?:[’'][\p{L}\p{N}]+)*/gu));
   const normalized = offsets.map(m => m[0].toLowerCase().replaceAll("’","'"));
   const i = normalized.findIndex((w,k) => w === needle[0] && needle.every((x,j) => normalized[k+j] === x));
-  if (i < 0) return paragraph;
+  if (i < 0) return [paragraph,"",""];
   const first = Math.max(0,i-12), last = Math.min(offsets.length-1,i+needle.length+14);
   const end = offsets[last].index + offsets[last][0].length;
-  return (first ? "…" : "") + paragraph.slice(offsets[first].index,end) + (last < offsets.length-1 ? "…" : "");
+  const finalWord = offsets[i+needle.length-1];
+  const matchEnd = finalWord.index + finalWord[0].length;
+  return [
+    (first ? "…" : "") + paragraph.slice(offsets[first].index,offsets[i].index),
+    paragraph.slice(offsets[i].index,matchEnd),
+    paragraph.slice(matchEnd,end) + (last < offsets.length-1 ? "…" : "")
+  ];
 }
 
 export function plotValues(series, normalized) {
@@ -78,4 +89,20 @@ export function leadingSpeakers(matches) {
   const totals = new Map();
   for (const m of matches) totals.set(m.speaker,(totals.get(m.speaker)||0)+m.hits);
   return [...totals].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"en-CA"));
+}
+
+// Count a turn once, even if one phrase occurs many times in it. The transcript
+// URL and intervention anchor together identify a turn across different days.
+export function sharedInterventions(left, right) {
+  const paired = new Map(right.matches.map(m => [m.url, m]));
+  const tally = new Map();
+  const matches = [];
+  for (const first of left.matches) {
+    const second = paired.get(first.url);
+    if (!second || first.speaker !== second.speaker || first.number !== second.number) continue;
+    tally.set(first.number, (tally.get(first.number) || 0) + 1);
+    matches.push({...first, hits:1, samples:[first.sample,second.sample]});
+  }
+  const days = left.days.map(day => ({...day, hits:tally.get(day.number) || 0}));
+  return {days,matches};
 }

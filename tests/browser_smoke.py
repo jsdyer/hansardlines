@@ -94,6 +94,24 @@ def main():
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 page.set_viewport_size({"width":1120,"height":850})
                 page.screenshot(path=str(screenshots/"desktop.png"))
+                page.locator("#phrase").fill("housing")
+                page.locator("#other").fill("")
+                page.locator("#joint-search").click()
+                expect(page.locator("#other")).to_be_focused()
+                page.locator("#other").fill("groceries")
+                page.locator("#joint-search").click()
+                expect(page.locator("#summary")).to_contain_text("containing both phrases")
+                assert "show=both" in page.url
+                page.reload()
+                expect(page.locator("#summary")).to_contain_text("containing both phrases")
+                if page.locator("#matches li").count():
+                    marked=page.locator("#matches li").first.locator("mark")
+                    assert [m.lower() for m in marked.all_text_contents()]==["housing","groceries"]
+                page.locator("#reading-mode button").nth(1).click()
+                assert "show=2" in page.url
+                expect(page.locator("#choices button").nth(1)).to_have_attribute("aria-pressed","true")
+                page.locator("#jump-search").click()
+                expect(page.locator("#phrase")).to_be_focused()
                 page.goto(base+"history/tariffs/")
                 expect(page.locator("#comparison .era")).to_have_count(2)
                 expect(page.locator("#comparison")).to_contain_text("2024-12-17")

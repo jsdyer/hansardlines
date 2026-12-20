@@ -14,6 +14,10 @@ The index includes text in attributed intervention paragraphs, including quotati
 
 The House of Commons supplies the debates under the [Speaker’s Permission](https://www.ourcommons.ca/en/important-notices). This non-commercial tool is an unofficial index. For full context and the authoritative text, follow each link to the official transcript. Search inputs and filters are processed locally. Shareable selections use URL fragments.
 
+## Finding phrases used together
+
+Choose **Both in one turn** to [find interventions mentioning both housing and groceries](https://coolcode.ca/hansardlines/#q=housing&with=groceries&show=both), or enter another pair. The two phrases can occur in separate paragraphs of the same turn. Each matching turn counts once in the results and speaker ranking. The chart still counts mentions of each phrase separately. Its arrows skip sittings with no mentions of either phrase. Select a sitting to narrow the results, or choose **Read all sittings** to remove the date filter.
+
 ## Historical comparisons
 
 [Tariff talk over time](https://coolcode.ca/hansardlines/history/tariffs/) combines two whole words. Separate pages cover each spelling and the other configured phrases. The default cutoff is March 4, 2025, when new US tariffs on Canadian goods took effect. The House sat on December 17, 2024 and next on May 26, 2025. The comparison therefore spans an election and a change of Parliament. It measures word frequency across all subjects and speakers, and cannot establish what caused a change.

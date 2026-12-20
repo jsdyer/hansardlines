@@ -1,10 +1,11 @@
 import {memberView,addVoteLinks} from './member.mjs';
-import {prepare, search, words, rate, excerpt, plotValues, leadingSpeakers} from "./model.mjs";
+import {prepare, search, words, rate, sharedInterventions, highlightParts, plotValues, leadingSpeakers} from "./model.mjs";
 const el = id => document.getElementById(id);
 const create = (tag, text) => Object.assign(document.createElement(tag), {textContent:text});
 const number = n => n.toLocaleString("en-CA");
 const units = (n,unit) => number(n)+" "+unit+(n===1?"":"s");
-let corpus, result, shown, activePhrase;
+let corpus, result, shown, activePhrase, shared;
+const BOTH=2;
 
 function options(id, entries, requested) {
   const select = el(id);
@@ -40,7 +41,15 @@ function appendMatches() {
     const li = document.createElement("li");
     const link = create("a",item.speaker + " · " + item.date);
     link.href = item.url;
-    li.append(link,create("small",item.party+" · "+item.hits+" "+(item.hits === 1 ? "mention" : "mentions")),create("blockquote",excerpt(item.sample,activePhrase)));
+    li.append(link,create("small",active===BOTH ? item.party+" · Both phrases in this turn" : item.party+" · "+units(item.hits,"mention")));
+    for(const [i,sample] of (item.samples||[item.sample]).entries()){
+      const k=active===BOTH ? i : active;
+      const [before,match,after]=highlightParts(sample,phrases[k]);
+      const quote=create("blockquote","");
+      quote.className="k"+k;
+      quote.append(before,create("mark",match),after);
+      li.append(quote);
+    }
     el("matches").append(li);
     addVoteLinks(li,item);
   }
@@ -67,7 +76,7 @@ function state() {
   if (phrases[1]) params.set("with",phrases[1]);
   if (!detailed) params.set("preview","1");
   if (normalized()) params.set("rate","1");
-  if (active) params.set("show","2");
+  if (active) params.set("show",active===BOTH?"both":"2");
   if (selected) params.set("sitting",selected);
   if (detailed) for(const id of ["party","speaker"]) if(el(id).value)params.set(id,el(id).value);
   return params;
@@ -138,6 +147,20 @@ function draw(save=true) {
   el("bars").replaceChildren(...bars);
   if(hadFocus)bars[i].focus({preventScroll:true});
   el("pick-date").value=String(d.number);
+  const firstMention = r => r.values.some(v=>v>0);
+  const previous = rows.slice(0,i).reverse().find(firstMention);
+  const next = rows.slice(i+1).find(firstMention);
+  for(const [id,target] of [["prev-mention",previous],["next-mention",next]]){
+    const step=el(id);
+    step.disabled=!target;
+    step.title=target ? fmtDate(target.date) : "No further matching sitting";
+    step.onclick=()=>{
+      if(!target)return;
+      selected=String(target.number);
+      draw();
+      if(step.disabled)el("pick-date").focus({preventScroll:true});
+    };
+  }
   const day=el("day");
   const heading=(!selected&&d.values.some(v=>v>0)?"Highest bar · ":"")+"Open Hansard for "+fmtDate(d.date);
   day.replaceChildren(link(heading,preview.days[i].url),create("small"," · Sitting "+d.number+" · "+units(d.words,"word")+(filters.length?" after filters":"")));
@@ -156,28 +179,56 @@ function draw(save=true) {
       button("All speeches and filters",()=>openFull("",0)));
   } else {
     for(const [k,q] of phrases.entries()){
-      const b=button("Read “"+q+"”",()=>{active=k;extra();updateURL();focus(el("result-title"));});
+      const b=button("Read “"+q+"”",()=>{active=k;draw();focus(el("result-title"));});
       b.setAttribute("aria-pressed",String(k===active));choices.append(b);
     }
     if(selected)choices.append(button("All sittings",()=>{selected="";draw();focus(el("day"));}));
     extra();
   }
+  if(phrases.length===2){
+    const both=button("Both in one turn",()=>{
+      if(!detailed){openFull(selected,BOTH);return;}
+      active=BOTH;
+      draw();
+      focus(el("result-title"));
+    });
+    both.setAttribute("aria-pressed",String(active===BOTH));
+    both.title="Read interventions that contain both phrases";
+    choices.append(both);
+  }
   for (const b of el("pairs").children)b.setAttribute("aria-pressed",String(b.dataset.pair===JSON.stringify(phrases)));
   if(save)updateURL();
 }
 function extra() {
-  const all=series[active];
-  activePhrase=phrases[active];
+  const joint=active===BOTH;
+  const all=joint?shared:series[active];
+  activePhrase=joint?phrases.join("” and “"):phrases[active];
   const days=all.days.filter(d=>!selected||String(d.number)===selected);
   const matches=all.matches.filter(m=>!selected||String(m.number)===selected).sort((a,b)=>b.date.localeCompare(a.date));
   result={days,matches,count:days.reduce((n,d)=>n+d.hits,0),words:days.reduce((n,d)=>n+d.words,0)};
   el("status").textContent=result.count?"Search complete.":"No matches. Try a shorter phrase or widen the filters.";
   if(result.count)el("status").append(" ",button("Jump to speeches ↓",()=>focus(el("result-title"))));
   el("result-title").textContent="“"+activePhrase+"” · "+(selected?fmtDate(days[0].date):"All sittings");
-  el("summary").textContent=units(result.count,"mention")+" in "+units(matches.length,"intervention")+" · "+rate(result.count,result.words)+" mentions per 10,000 words ("+number(result.words)+" words searched).";
+  el("summary").textContent=joint ?
+    units(result.count,"intervention")+" containing both phrases. Each turn counts once, including matches in separate paragraphs. The chart above counts each phrase independently." :
+    units(result.count,"mention")+" in "+units(matches.length,"intervention")+" · "+rate(result.count,result.words)+" mentions per 10,000 words ("+number(result.words)+" words searched).";
+  const options=el("reading-mode");
+  options.replaceChildren();
+  if(phrases.length===2){
+    for(const [i,name] of [...phrases,"Both in one turn"].entries()){
+      const choice=button(name,()=>{
+        active=i;
+        draw();
+        focus(el("result-title"));
+      });
+      choice.setAttribute("aria-pressed",String(i===active));
+      options.append(choice);
+    }
+  }
+  if(selected)options.append(button("Read all sittings",()=>{selected="";draw();focus(el("result-title"));}));
   const table=document.createElement("table");
   const header=table.createTHead().insertRow();
-  for(const label of ["Sitting","Mentions","Words","Per 10,000"])header.append(create("th",label));
+  for(const label of ["Sitting",joint?"Turns with both":"Mentions","Words","Per 10,000 words"])header.append(create("th",label));
   const tbody=table.createTBody();
   for(const d of [...days].reverse()){
     const row=tbody.insertRow();
@@ -190,7 +241,8 @@ function extra() {
   if(el("speaker").value){
     leaders.append(button("Show all speakers",()=>{el("speaker").value="";recompute();focus(el("result-title"));}));
   } else if(matches.length){
-    leaders.append(create("h3","Most mentions by speaker"),create("p","Select a speaker to filter both phrases. Repeated mentions count each time."));
+    leaders.append(create("h3",joint?"Turns with both phrases by speaker":"Most mentions by speaker"),
+      create("p",joint?"Choose a speaker to read their matching turns.":"Select a speaker to filter the results. Repeated mentions count each time."));
     const ranks=leadingSpeakers(matches).slice(0,5);
     for(const [speaker,hits] of ranks){
       const b=button("",()=>{el("speaker").value=speaker;recompute();focus(el("result-title"));});
@@ -210,6 +262,7 @@ function recompute(){
     }
     return s;
   });
+  shared=series.length===2 ? sharedInterventions(...series) : null;
   draw();
 }
 async function openFull(day,idx,initial=null,scroll=true){
@@ -224,7 +277,7 @@ async function openFull(day,idx,initial=null,scroll=true){
       if(el("party").selectedIndex<0)el("party").value="";
       speakers(initial?.get("speaker")||"");
     }
-    phrases=qs;fields(qs);selected=day;active=idx&&qs.length>1?1:0;detailed=true;
+    phrases=qs;fields(qs);selected=day;active=qs.length>1?idx:0;detailed=true;
     recompute();
     if(scroll)focus(el("result-title"));
   } catch {
@@ -255,15 +308,23 @@ for(const pair of preview.pairs){
 }
 for(const q of Object.keys(preview.series))el("suggestions").append(new Option(q,q));
 el("explore").hidden=false;
+el("jump-search").hidden=false;
+el("jump-search").onclick=()=>el("phrase").focus();
 el("search").addEventListener("submit",e=>{
   e.preventDefault();
   const qs=[el("phrase").value.trim(),el("other").value.trim()].filter(Boolean);
   if(!words(el("phrase").value).length||qs.some(q=>!words(q).length)){
     el("status").textContent="Enter words or numbers in each phrase, or leave the second box empty.";return;
   }
+  const joint=e.submitter===el("joint-search");
+  if(joint&&qs.length!==2){
+    el("status").textContent="Enter a second phrase to find both in the same turn.";
+    el("other").focus();
+    return;
+  }
   const params=new URLSearchParams({q:qs[0],with:qs[1]||""});
   if(detailed)for(const id of ["speaker","party"])params.set(id,el(id).value);
-  openFull("",0,params,false);
+  openFull("",joint ? BOTH : 0,params,joint);
 });
 el("party").onchange=()=>{speakers(el("speaker").value);recompute();};
 el("speaker").onchange=recompute;
@@ -288,7 +349,7 @@ function restore(){
   const qs=[p.get("q"),p.get("with")].filter(Boolean);
   if(!p.get("q")||qs.some(q=>q.length>180||!words(q).length)){pick(preview.pairs[0],"",false);return;}
   if(p.has("preview")&&qs.every(q=>Object.hasOwn(preview.series,q)))pick(qs,p.get("sitting")||"",false);
-  else {fields(qs);openFull(p.get("sitting")||"",p.get("show")==="2"?1:0,p,false);}
+  else {fields(qs);openFull(p.get("sitting")||"",p.get("show")==="both"?BOTH:p.get("show")==="2"?1:0,p,false);}
 }
 document.querySelector(".skip").addEventListener("click",event=>{
   event.preventDefault();
